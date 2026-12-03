@@ -10,7 +10,7 @@ and Antigravity CLI support are available in v1; OpenCode remains the default.
 | `opencode` | OpenCode | `opencode/big-pickle` | `opencode run --format json ...` |
 | `opencode-v2` | OpenCode v2 | `opencode/big-pickle` | `opencode run --format json ... --model provider/model#variant` |
 | `claude` | Claude Code | `sonnet` | `claude -p --output-format stream-json --verbose ...` |
-| `antigravity` | Antigravity CLI | `gemini-3.8-flash-high` | `jq -Rsc ... < ".sandman/task.md" \| agy --input-format stream-json --output-format stream-json ...` |
+| `antigravity` | Antigravity CLI | `gemini-4-neon-medium` | `jq -Rsc ... < ".sandman/task.md" \| agy --input-format stream-json --output-format stream-json ...` |
 
 The `opencode` preset uses OpenCode's structured JSON output so Sandman can retain
 the first session identity in each Run's `session.json` while rendering text,
@@ -505,7 +505,7 @@ The model resolution order is:
 1. `--model` flag on `sandman run` or `sandman run --continue`
 2. `model` from `.sandman/config.yaml`, only when the selected agent uses the same preset as the default `agent`
 3. The selected agent provider's configured model (e.g., from the agent's `model` field)
-4. For an agent on a different preset than the default `agent`, that preset's default model (`opencode/big-pickle`, `sonnet`, or `gemini-3.8-flash-high`)
+4. For an agent on a different preset than the default `agent`, that preset's default model (`opencode/big-pickle`, `sonnet`, or `gemini-4-neon-medium`)
 
 If none are set, the `claude` preset still runs on its default model (`sonnet`), because Claude Code would otherwise pick the account's default, often the most expensive model. The `opencode` and `antigravity` presets pass no model flag and leave the choice to the agent CLI's own default.
 

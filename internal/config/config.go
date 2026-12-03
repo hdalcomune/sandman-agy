@@ -323,7 +323,7 @@ var BuiltInAgentPresets = map[string]AgentPreset{
 	// session.json when Sandman selects session reuse.
 	"antigravity": {
 		DisplayName:  "Antigravity CLI",
-		DefaultModel: "gemini-3.8-flash-high",
+		DefaultModel: "gemini-4-neon-medium",
 		Command:      `jq -Rsc '{"event":"user","message":{"content":.}}' < "{{.PromptFile}}" | agy --input-format stream-json --output-format stream-json{{if .SessionFlag}} --conversation {{.SessionFlag}}{{end}}{{if .DangerouslySkipPermissions}} --dangerously-skip-permissions{{end}}{{if .PermissionFlag}} {{.PermissionFlag}}{{end}}{{if .ModelFlag}} {{.ModelFlag}}{{end}}{{if .VariantFlag}} {{.VariantFlag}}{{end}}`,
 		Env: map[string]string{
 			"AGY_CLI_DISABLE_AUTO_UPDATE": "true",

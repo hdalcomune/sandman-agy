@@ -17,8 +17,8 @@ func TestBuiltInAgentPresets_AntigravityRunsStreamJSON(t *testing.T) {
 	if preset.Command != wantCommand {
 		t.Fatalf("antigravity command template:\n got %s\nwant %s", preset.Command, wantCommand)
 	}
-	if preset.DisplayName != "Antigravity CLI" || preset.DefaultModel != "gemini-3.8-flash-high" {
-		t.Fatalf("display name/default model = %q/%q, want Antigravity CLI/gemini-3.8-flash-high", preset.DisplayName, preset.DefaultModel)
+	if preset.DisplayName != "Antigravity CLI" || preset.DefaultModel != "gemini-4-neon-medium" {
+		t.Fatalf("display name/default model = %q/%q, want Antigravity CLI/gemini-4-neon-medium", preset.DisplayName, preset.DefaultModel)
 	}
 	wantEnv := map[string]string{
 		"AGY_CLI_DISABLE_AUTO_UPDATE": "true",
@@ -58,8 +58,8 @@ func TestLoad_AntigravityDefaultAgentAndPermissionModes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	if cfg.DefaultReviewModel != "gemini-3.8-flash-high" {
-		t.Fatalf("review_model = %q, want gemini-3.8-flash-high", cfg.DefaultReviewModel)
+	if cfg.DefaultReviewModel != "gemini-4-neon-medium" {
+		t.Fatalf("review_model = %q, want gemini-4-neon-medium", cfg.DefaultReviewModel)
 	}
 	agent, err := cfg.ResolveAgentProvider(cfg.DefaultAgent)
 	if err != nil {

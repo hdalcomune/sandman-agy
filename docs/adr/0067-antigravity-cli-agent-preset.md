@@ -35,7 +35,7 @@ Sandman orchestration without hand-maintaining a custom provider command.
 ## Decision
 
 1. **Built-in preset (`antigravity`):** Add `antigravity` to
-   `config.BuiltInAgentPresets` with default model `gemini-3.8-flash-high`,
+   `config.BuiltInAgentPresets` with default model `gemini-4-neon-medium`,
    `AGY_CLI_DISABLE_AUTO_UPDATE=true`, config dirs `~/.gemini/antigravity-cli`
    and `~/.agents`, `CredentialEnv: "GEMINI_API_KEY"`, writable permission
    modes `default`, `auto`, `accept-edits`, and read-only mode `plan`.

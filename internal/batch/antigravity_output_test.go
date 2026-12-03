@@ -20,7 +20,7 @@ func TestAntigravityOutput_RendersStreamAndCapturesSignals(t *testing.T) {
 	stdout.(sessionObserver).setSessionObserved(func() { sessionObserved++ })
 
 	stream := strings.Join([]string{
-		`{"event":"init","init":{"conversation_id":"conv-abc-123","permission_mode":"always-proceed","model":"gemini-3.8-flash-high"}}`,
+		`{"event":"init","init":{"conversation_id":"conv-abc-123","permission_mode":"always-proceed","model":"gemini-4-neon-medium"}}`,
 		`{"event":"step_update","step_update":{"conversation_id":"conv-abc-123","state":"ACTIVE","step_type":"agent_response","text_delta":"Checking "}}`,
 		`{"event":"step_update","step_update":{"conversation_id":"conv-abc-123","state":"DONE","step_type":"agent_response","text_delta":"tests."}}`,
 		`{"event":"step_update","step_update":{"conversation_id":"conv-abc-123","state":"DONE","step_type":"tool","tool_name":"run_command","tool_info":{"name":"run_command","parameters":{"CommandLine":"go test ./..."},"output":"ok"}}}`,
@@ -49,7 +49,7 @@ func TestAntigravityOutput_RendersStreamAndCapturesSignals(t *testing.T) {
 	}
 	rendered := out.String()
 	for _, want := range []string{
-		"Antigravity CLI · model gemini-3.8-flash-high · permissions always-proceed · session conv-abc-123",
+		"Antigravity CLI · model gemini-4-neon-medium · permissions always-proceed · session conv-abc-123",
 		"Checking tests.",
 		"$ go test ./...",
 		"Permission denied: write_file(/etc/hosts)",

@@ -68,7 +68,7 @@ func TestAntigravityStrategy_CommandRenderingAndSessionReuse(t *testing.T) {
 		fakeSandbox: fakeSandbox{workDir: filepath.Join(root, "worktree")},
 		results: []opencodeExecResult{
 			{
-				stdout: `{"event":"init","init":{"conversation_id":"` + priorID + `","permission_mode":"always-proceed","model":"gemini-3.8-flash-high"}}` + "\n" +
+				stdout: `{"event":"init","init":{"conversation_id":"` + priorID + `","permission_mode":"always-proceed","model":"gemini-4-neon-medium"}}` + "\n" +
 					`{"event":"step_update","step_update":{"conversation_id":"` + priorID + `","state":"DONE","step_type":"tool","tool_name":"run_command","tool_info":{"name":"run_command","parameters":{"CommandLine":"go test ./..."},"output":"ok"}}}` + "\n" +
 					`{"event":"result","result":{"conversation_id":"` + priorID + `","status":"SUCCESS","response":"All tests pass.","num_turns":2,"duration_seconds":4.2}}` + "\n",
 			},
@@ -78,7 +78,7 @@ func TestAntigravityStrategy_CommandRenderingAndSessionReuse(t *testing.T) {
 	skip := true
 	run := NewAgentRunWithLayout(&github.Issue{Number: 7, Title: "Agy"}, "7-agy", sb, layout)
 	run.preset = "antigravity"
-	run.model = "gemini-3.8-flash-high"
+	run.model = "gemini-4-neon-medium"
 	run.variant = "high"
 	run.dangerouslySkipPermissions = &skip
 	run.env = map[string]string{"AGY_CLI_DISABLE_AUTO_UPDATE": "true"}
@@ -104,7 +104,7 @@ func TestAntigravityStrategy_CommandRenderingAndSessionReuse(t *testing.T) {
 		`| agy --input-format stream-json --output-format stream-json`,
 		`--conversation '` + priorID + `'`,
 		`--dangerously-skip-permissions`,
-		`--model 'gemini-3.8-flash-high'`,
+		`--model 'gemini-4-neon-medium'`,
 		`--effort 'high'`,
 	} {
 		if !strings.Contains(cmd, want) {
