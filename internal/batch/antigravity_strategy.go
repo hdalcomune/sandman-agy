@@ -24,20 +24,39 @@ type antigravityStrategy struct {
 	readOnlyModes []string
 }
 
-func (s antigravityStrategy) ModelFlag(model, _ string) string {
-	if model == "" || !s.builtInCommand {
+// antigravityEffortSuffixes are the reasoning-effort suffixes that agy bakes
+// into its model slugs (e.g. gemini-4-neon-medium). Passing --effort alongside
+// a suffixed model causes agy to reject the launch with a conflict error.
+var antigravityEffortSuffixes = []string{"-xhigh", "-medium", "-high", "-low", "-max"}
+
+func (s antigravityStrategy) ModelFlag(model, variant string) string {
+	if !s.builtInCommand {
 		return ""
 	}
-	return "--model " + shellenv.Quote(model)
+	if model == "" {
+		if variant == "" {
+			return ""
+		}
+		return "--effort " + shellenv.Quote(variant)
+	}
+	if variant == "" {
+		return "--model " + shellenv.Quote(model)
+	}
+	lower := strings.ToLower(model)
+	for _, suffix := range antigravityEffortSuffixes {
+		if strings.HasSuffix(lower, suffix) {
+			base := model[:len(model)-len(suffix)]
+			return "--model " + shellenv.Quote(base+"-"+strings.ToLower(variant))
+		}
+	}
+	return "--model " + shellenv.Quote(model) + " --effort " + shellenv.Quote(variant)
 }
 
-// VariantFlag maps Sandman's model variant to Antigravity CLI's reasoning
-// effort level. Antigravity CLI validates the value itself.
-func (s antigravityStrategy) VariantFlag(variant string) string {
-	if variant == "" || !s.builtInCommand {
-		return ""
-	}
-	return "--effort " + shellenv.Quote(variant)
+// VariantFlag returns "" because ModelFlag resolves model and effort together
+// so an effort-suffixed model slug (such as gemini-4-neon-medium) never
+// conflicts with --effort.
+func (antigravityStrategy) VariantFlag(string) string {
+	return ""
 }
 
 // PermissionFlag renders the launch's Antigravity CLI execution mode.

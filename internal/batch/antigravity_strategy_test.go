@@ -19,11 +19,20 @@ func TestAntigravityStrategy_FlagsAndUsageLimits(t *testing.T) {
 	builtIn := config.BuiltInAgentPresets["antigravity"].Command
 	strategy := strategyFor("antigravity", builtIn)
 
-	if got := strategy.ModelFlag("gemini-4-neon-high", ""); got != "--model 'gemini-4-neon-high'" {
-		t.Fatalf("ModelFlag = %q", got)
+	if got := strategy.ModelFlag("gemini-4-neon-medium", ""); got != "--model 'gemini-4-neon-medium'" {
+		t.Fatalf("ModelFlag(model only) = %q", got)
 	}
-	if got := strategy.VariantFlag("xhigh"); got != "--effort 'xhigh'" {
-		t.Fatalf("VariantFlag = %q", got)
+	if got := strategy.ModelFlag("gemini-4-neon-medium", "high"); got != "--model 'gemini-4-neon-high'" {
+		t.Fatalf("ModelFlag(suffixed model + variant) = %q, want --model 'gemini-4-neon-high'", got)
+	}
+	if got := strategy.ModelFlag("gemini-4-neon", "xhigh"); got != "--model 'gemini-4-neon' --effort 'xhigh'" {
+		t.Fatalf("ModelFlag(base model + variant) = %q", got)
+	}
+	if got := strategy.ModelFlag("", "xhigh"); got != "--effort 'xhigh'" {
+		t.Fatalf("ModelFlag(variant only) = %q", got)
+	}
+	if got := strategy.VariantFlag("xhigh"); got != "" {
+		t.Fatalf("VariantFlag = %q, want empty (folded into ModelFlag)", got)
 	}
 	if got := strategy.PermissionFlag("accept-edits", ""); got != "--mode 'accept-edits'" {
 		t.Fatalf("PermissionFlag(accept-edits) = %q", got)
@@ -68,7 +77,7 @@ func TestAntigravityStrategy_CommandRenderingAndSessionReuse(t *testing.T) {
 		fakeSandbox: fakeSandbox{workDir: filepath.Join(root, "worktree")},
 		results: []opencodeExecResult{
 			{
-				stdout: `{"event":"init","init":{"conversation_id":"` + priorID + `","permission_mode":"always-proceed","model":"gemini-4-neon-medium"}}` + "\n" +
+				stdout: `{"event":"init","init":{"conversation_id":"` + priorID + `","permission_mode":"always-proceed","model":"gemini-4-neon-high"}}` + "\n" +
 					`{"event":"step_update","step_update":{"conversation_id":"` + priorID + `","state":"DONE","step_type":"tool","tool_name":"run_command","tool_info":{"name":"run_command","parameters":{"CommandLine":"go test ./..."},"output":"ok"}}}` + "\n" +
 					`{"event":"result","result":{"conversation_id":"` + priorID + `","status":"SUCCESS","response":"All tests pass.","num_turns":2,"duration_seconds":4.2}}` + "\n",
 			},
@@ -104,12 +113,14 @@ func TestAntigravityStrategy_CommandRenderingAndSessionReuse(t *testing.T) {
 		`| agy --input-format stream-json --output-format stream-json`,
 		`--conversation '` + priorID + `'`,
 		`--dangerously-skip-permissions`,
-		`--model 'gemini-4-neon-medium'`,
-		`--effort 'high'`,
+		`--model 'gemini-4-neon-high'`,
 	} {
 		if !strings.Contains(cmd, want) {
 			t.Errorf("command missing %q:\n%s", want, cmd)
 		}
+	}
+	if strings.Contains(cmd, "--effort") {
+		t.Errorf("suffixed model with variant must not also emit --effort:\n%s", cmd)
 	}
 
 	sessionData, err := os.ReadFile(filepath.Join(runFolder, "session.json"))
