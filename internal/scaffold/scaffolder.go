@@ -245,7 +245,8 @@ var builtInAgentVersionCatalog = map[string][]string{
 	"opencode":    {"1.19.3", "1.18.0", "1.15.0", "1.14.0", "1.13.0"},
 	// 2.1.277 is the floor: the first Claude Code release that reads
 	// AGENTS.md natively.
-	"claude": {"2.1.283"},
+	"claude":      {"2.1.283"},
+	"antigravity": {"1.5.22"},
 }
 
 // agentInstaller holds the per-agent facts the scaffold needs to install a
@@ -253,8 +254,12 @@ var builtInAgentVersionCatalog = map[string][]string{
 // cannot depend on the run loop, so per-agent data lives in this registry
 // instead of behind the batch package's agent strategy seam.
 type agentInstaller struct {
-	// packageName is the npm package that provides the agent CLI.
+	// packageName is the npm package or binary distribution name shown in the
+	// init summary.
 	packageName string
+	// renderInstall optionally overrides the default npm Dockerfile install
+	// instruction for agents distributed outside npm.
+	renderInstall func(version string) string
 	// probeHostVersion returns the agent version installed on the host, or
 	// is nil when init always pins the catalog head.
 	probeHostVersion func() (string, error)
@@ -263,6 +268,9 @@ type agentInstaller struct {
 
 // InstallCommand renders the Dockerfile instruction that installs version.
 func (i agentInstaller) InstallCommand(version string) string {
+	if i.renderInstall != nil {
+		return i.renderInstall(version)
+	}
 	return fmt.Sprintf("RUN npm install -g %s@%s\n", i.packageName, version)
 }
 
@@ -310,6 +318,12 @@ var agentInstallers = map[string]agentInstaller{
 
 	"claude": {
 		packageName: "@anthropic-ai/claude-code",
+	},
+	"antigravity": {
+		packageName: "antigravity-cli",
+		renderInstall: func(string) string {
+			return "RUN curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin\n"
+		},
 	},
 }
 

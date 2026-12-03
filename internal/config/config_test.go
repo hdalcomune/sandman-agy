@@ -927,7 +927,7 @@ func TestConfig_GetAndSetBaseBranch(t *testing.T) {
 }
 
 func TestBuiltInPresets_AreOnlySupportedAgents(t *testing.T) {
-	want := []string{"claude", "opencode", "opencode-v2"}
+	want := []string{"antigravity", "claude", "opencode", "opencode-v2"}
 	got := make([]string, 0, len(BuiltInAgentPresets))
 	for name := range BuiltInAgentPresets {
 		got = append(got, name)

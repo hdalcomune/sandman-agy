@@ -129,6 +129,9 @@ var agentStrategies = map[string]func(preset config.AgentPreset, builtInCommand 
 	"claude": func(preset config.AgentPreset, builtInCommand bool) agentStrategy {
 		return claudeStrategy{builtInCommand: builtInCommand, readOnlyModes: preset.ReadOnlyPermissionModes}
 	},
+	"antigravity": func(preset config.AgentPreset, builtInCommand bool) agentStrategy {
+		return antigravityStrategy{builtInCommand: builtInCommand, readOnlyModes: preset.ReadOnlyPermissionModes}
+	},
 }
 
 // strategyFor returns the behaviour bundle for a launch of command under

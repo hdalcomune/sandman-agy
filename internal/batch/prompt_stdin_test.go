@@ -3,6 +3,7 @@ package batch
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -32,7 +33,7 @@ func TestBuiltInCommands_DeliverLargePromptOnStdin(t *testing.T) {
 	if len(task) <= 128*1024 {
 		t.Fatalf("test prompt is only %d bytes", len(task))
 	}
-	binaries := map[string]string{"opencode": "opencode", "opencode-v2": "opencode", "claude": "claude"}
+	binaries := map[string]string{"opencode": "opencode", "opencode-v2": "opencode", "claude": "claude", "antigravity": "agy"}
 	for name, preset := range config.BuiltInAgentPresets {
 		binary, ok := binaries[name]
 		if !ok {
@@ -70,7 +71,20 @@ func TestBuiltInCommands_DeliverLargePromptOnStdin(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if !bytes.Equal(received, written) {
+				if name == "antigravity" {
+					var envelope struct {
+						Event   string `json:"event"`
+						Message struct {
+							Content string `json:"content"`
+						} `json:"message"`
+					}
+					if err := json.Unmarshal(bytes.TrimSpace(received), &envelope); err != nil {
+						t.Fatalf("unmarshal antigravity stdin NDJSON: %v", err)
+					}
+					if envelope.Event != "user" || envelope.Message.Content != string(written) {
+						t.Fatalf("antigravity stdin envelope event=%q content=%d bytes, want user / %d bytes", envelope.Event, len(envelope.Message.Content), len(written))
+					}
+				} else if !bytes.Equal(received, written) {
 					t.Fatalf("stdin holds %d bytes, want the %d bytes of the Task file", len(received), len(written))
 				}
 				args, err := os.ReadFile(filepath.Join(out, "args"))
