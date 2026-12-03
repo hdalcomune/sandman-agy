@@ -1,7 +1,7 @@
 # Agent Compatibility
 
-Sandman includes three built-in presets: `opencode` (v1), `opencode-v2`, and `claude`. Claude Code
-support is available but experimental in v1; OpenCode remains the default.
+Sandman includes four built-in presets: `opencode` (v1), `opencode-v2`, `claude`, and `antigravity`. Claude Code
+and Antigravity CLI support are available in v1; OpenCode remains the default.
 
 ## Built-in presets
 
@@ -10,6 +10,7 @@ support is available but experimental in v1; OpenCode remains the default.
 | `opencode` | OpenCode | `opencode/big-pickle` | `opencode run --format json ...` |
 | `opencode-v2` | OpenCode v2 | `opencode/big-pickle` | `opencode run --format json ... --model provider/model#variant` |
 | `claude` | Claude Code | `sonnet` | `claude -p --output-format stream-json --verbose ...` |
+| `antigravity` | Antigravity CLI | `gemini-4-neon-medium` | `jq -Rsc ... < ".sandman/task.md" \| agy --input-format stream-json --output-format stream-json ...` |
 
 The `opencode` preset uses OpenCode's structured JSON output so Sandman can retain
 the first session identity in each Run's `session.json` while rendering text,
@@ -68,6 +69,7 @@ Only the agent invocation changes:
 | `opencode` | `--variant high` | `--variant 'high'` |
 | `opencode-v2` | `--variant high` | `--model 'provider/model#high'` |
 | `claude` | `--variant high` | `--effort 'high'` |
+| `antigravity` | `--variant high` | `--effort 'high'` |
 
 When v2 receives a variant without a resolved model, Sandman attaches it to the
 preset's default model (`opencode/big-pickle`). An explicitly configured model
@@ -453,6 +455,46 @@ A custom `command` under the `claude` preset keeps its own output unchanged.
 | `context_error_phrases` | OpenCode only |
 | Token and cost accounting | Not tracked by Sandman; the `result` record carries the values |
 
+## Antigravity CLI
+
+The `antigravity` preset runs the unmodified Google Antigravity CLI (`agy`) in bidirectional `stream-json` mode:
+
+```text
+jq -Rsc '{"event":"user","message":{"content":.}}' < ".sandman/task.md" | agy --input-format stream-json --output-format stream-json [--conversation '<session-id>'] [--dangerously-skip-permissions | --mode '<permission_mode>'] [--model '<model>'] [--effort '<variant>']
+```
+
+- `jq` encodes `.sandman/task.md` as a single compact NDJSON user message on stdin so large prompts never hit Linux's 128 KiB argument limit (`agy -p` does not read raw prompts from stdin).
+- `--conversation <session-id>` is rendered only when Sandman selects session reuse and a conversation was recorded in `session.json` (`antigravity-session/v1`). Sandman never renders `agy`'s working-directory-scoped `--continue`.
+- `--dangerously-skip-permissions` follows Sandman's standard default (on for container runs, off for worktree runs). Setting `permission_mode` (`default`, `auto`, or `accept-edits`) renders `--mode '<permission_mode>'` instead; `plan` is rejected as read-only for unattended runs and stops immediately if observed on the `init` event.
+- The preset exports `AGY_CLI_DISABLE_AUTO_UPDATE=true` and mounts `~/.gemini/antigravity-cli` and `~/.agents` in container mode (excluding `updater`, `logs`, `cache`, and `scratch` from the per-batch snapshot).
+
+### Install
+
+On the host (for worktree mode):
+
+```bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+```
+
+Then sign in interactively once with `agy`. `sandman init --agent antigravity` scaffolds a Dockerfile that installs `agy` into `/usr/local/bin` via the official Linux installer script.
+
+### Authentication
+
+| Sandbox | How Antigravity CLI authenticates | Notes |
+|---------|-----------------------------------|-------|
+| `worktree` (recommended for Google AI Pro/Ultra) | Host interactive Google OAuth login stored in the OS keyring (macOS Keychain / GNOME Keyring / KWallet) | Run `agy` once on the host to sign in; set `sandbox: worktree` and `parallel: 1` to respect the rolling 5-hour subscription quota |
+| `container` (`podman` / `docker`) | `GEMINI_API_KEY` exported in your shell **plus** `{"modelProvider": "gemini"}` in `~/.gemini/antigravity-cli/settings.json`, or GCP ADC (`AGY_ADC_AUTH=true`) | Personal OS keyring logins cannot cross into containers; `GEMINI_API_KEY` bills via the Gemini API rather than a Google AI Pro/Ultra subscription |
+
+### Usage limits & limitations
+
+- Quota and rate-limit errors (`RESOURCE_EXHAUSTED`, quota/rate-limit messages) on a non-`SUCCESS` `result` event enter Sandman's `run.await` ten-minute fallback polling (up to five hours of accumulated waits) and resume the same conversation with `--conversation`.
+- **Known limitations:**
+  - Personal Google AI Pro/Ultra subscription OAuth is supported in `worktree` mode only; container mode requires `GEMINI_API_KEY` or GCP ADC.
+  - `jq` must be available on `PATH` (included in Sandman's scaffolded container images).
+  - `agy` has no CLI `--name` session title flag (lingering-process checks cannot match by session name) and no CLI `--allowedTools` directory-scoping flag for host-side review health repairs.
+  - Provider quota reset timestamps are not parsed yet (ten-minute fallback polling applies).
+  - Context-limit rollover (`context_error_phrases`) and host/sandbox version-drift warnings remain OpenCode-only.
+
 ## Model selection
 
 Sandman wires `AgentModel` only for built-in presets running their own command
@@ -463,9 +505,9 @@ The model resolution order is:
 1. `--model` flag on `sandman run` or `sandman run --continue`
 2. `model` from `.sandman/config.yaml`, only when the selected agent uses the same preset as the default `agent`
 3. The selected agent provider's configured model (e.g., from the agent's `model` field)
-4. For an agent on a different preset than the default `agent`, that preset's default model (`opencode/big-pickle` or `sonnet`)
+4. For an agent on a different preset than the default `agent`, that preset's default model (`opencode/big-pickle`, `sonnet`, or `gemini-4-neon-medium`)
 
-If none are set, the `claude` preset still runs on its default model (`sonnet`), because Claude Code would otherwise pick the account's default, often the most expensive model. The `opencode` preset passes no model flag and leaves the choice to OpenCode's own default.
+If none are set, the `claude` preset still runs on its default model (`sonnet`), because Claude Code would otherwise pick the account's default, often the most expensive model. The `opencode` and `antigravity` presets pass no model flag and leave the choice to the agent CLI's own default.
 
 Claude Code accepts model aliases (`sonnet`, `opus`, `haiku`, `fable`, `opusplan`,
 `sonnet[1m]`) or full model names, never `provider/model` identifiers.
@@ -498,6 +540,7 @@ the `claude` agent with the model's alias, for example `agent: claude` and
 |--------|----------|-----------|---------------|-------------------|
 | `opencode` | Yes | Yes | No | `~/.config/opencode`, `~/.local/share/opencode`, `~/.claude`, `~/.agents` |
 | `claude` | Yes | Yes | No | `~/.claude`, `~/.agents`, `~/.claude.json` |
+| `antigravity` | Yes (Pro/Ultra or API key) | Yes (`GEMINI_API_KEY` / ADC) | Host worktree only | `~/.gemini/antigravity-cli`, `~/.agents` |
 
 Both built-in presets support worktree and container-backed sandboxing.
 

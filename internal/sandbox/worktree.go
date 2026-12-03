@@ -697,7 +697,11 @@ func (s *WorktreeSandbox) ExecWithStart(ctx context.Context, command string, std
 	cmd.Dir = s.workDir
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	// Start a new session (which also makes the child a process-group leader
+	// so -pid cleanup still reaps the whole tree) and detach from the
+	// controlling terminal so non-interactive agent CLIs that probe /dev/tty
+	// cannot be stopped with SIGTTIN/SIGTTOU (state T on macOS).
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 
 	// Nothing is spawned for a caller that has already given up.
 	if err := ctx.Err(); err != nil {

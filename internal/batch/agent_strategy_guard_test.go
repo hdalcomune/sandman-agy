@@ -42,7 +42,7 @@ func TestAgentSelection_NoAgentNameComparisonsOutsideStrategy(t *testing.T) {
 		{name: "switch case on an agent name", re: regexp.MustCompile(`\bcase\s+[^:\n]*` + agent)},
 		{name: "string match on an agent name", re: regexp.MustCompile(`\b(?:EqualFold|Contains|HasPrefix|HasSuffix)\([^)\n]*` + agent)},
 		{name: "preset registry indexed by a literal agent name", re: regexp.MustCompile(`BuiltInAgentPresets\[` + agent + `\]`)},
-		{name: "comparison against a strategy's session provider", re: regexp.MustCompile(`(?:==|!=)\s*(?:opencode|claude)SessionKind\.provider\b|\b(?:opencode|claude)SessionKind\.provider\s*(?:==|!=)`)},
+		{name: "comparison against a strategy's session provider", re: regexp.MustCompile(`(?:==|!=)\s*(?:opencode|claude|antigravity)SessionKind\.provider\b|\b(?:opencode|claude|antigravity)SessionKind\.provider\s*(?:==|!=)`)},
 	}
 
 	repoRoot := filepath.Join("..", "..")

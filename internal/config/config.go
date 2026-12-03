@@ -315,6 +315,34 @@ var BuiltInAgentPresets = map[string]AgentPreset{
 		// of a claude-agent model fails every launch.
 		ExclusiveModelProviders: []string{"claude-agent"},
 	},
+
+	// The antigravity preset runs the unmodified Google Antigravity CLI (agy)
+	// in bidirectional stream-json mode, feeding the Task file as one compact
+	// NDJSON user message on stdin so large prompts never hit Linux's 128 KiB
+	// argument limit. --conversation selects the exact session recorded in
+	// session.json when Sandman selects session reuse.
+	"antigravity": {
+		DisplayName:  "Antigravity CLI",
+		DefaultModel: "gemini-4-neon-medium",
+		Command:      `jq -Rsc '{"event":"user","message":{"content":.}}' < "{{.PromptFile}}" | agy --input-format stream-json --output-format stream-json{{if .SessionFlag}} --conversation {{.SessionFlag}}{{end}}{{if .DangerouslySkipPermissions}} --dangerously-skip-permissions{{end}}{{if .PermissionFlag}} {{.PermissionFlag}}{{end}}{{if .ModelFlag}} {{.ModelFlag}}{{end}}{{if .VariantFlag}} {{.VariantFlag}}{{end}}`,
+		Env: map[string]string{
+			"AGY_CLI_DISABLE_AUTO_UPDATE": "true",
+		},
+		ConfigDirs: []string{
+			"~/.gemini/antigravity-cli",
+			"~/.agents",
+		},
+		PermissionModes:         []string{"default", "auto", "accept-edits"},
+		ReadOnlyPermissionModes: []string{"plan"},
+		SnapshotExcludes: []string{
+			"~/.gemini/antigravity-cli/updater",
+			"~/.gemini/antigravity-cli/logs",
+			"~/.gemini/antigravity-cli/cache",
+			"~/.gemini/antigravity-cli/scratch",
+		},
+		CredentialEnv: "GEMINI_API_KEY",
+		SignInRemedy:  "run `agy` interactively on the host to sign in with your Google account (worktree mode), or set `modelProvider: \"gemini\"` in ~/.gemini/antigravity-cli/settings.json and export GEMINI_API_KEY (container mode)",
+	},
 }
 
 // DefaultModelForAgent returns the default model of the named built-in agent
